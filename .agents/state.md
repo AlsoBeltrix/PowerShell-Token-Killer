@@ -34,7 +34,7 @@ same day: the SIEM decision entries are archived verbatim in
 `docs/history/decisions-archive.md`, the four SIEM plans are marked
 superseded, and the per-call identity decision is restored as ACTIVE
 (journal content). The removal is complete. The release is drafted: exact-source CI `40573611949` green at
-`4c9b2198`, branch `release/0.3.0-rc.6`, `Release` run `40575011312`
+`4c9b2198`, branch `release/0.3.0-rc.6`, `Release` run `40575011312` <!-- lint: allow (Git branch, not a repository path) -->
 (five native legs and the draft), draft `v0.3.0-rc.6` with seven assets
 and the final notes, downloaded-release verification `40575768473` green
 on all six jobs; record `.agents/release-candidate-0.3.0-rc.6.md`. The
@@ -123,7 +123,7 @@ rtk script source, D3 rr-11 gating, D4 channel publication versus the
 bootstrap proof. Release step 6 waits on the owner's publish go; its
 first precondition, exact-source CI green, holds at `9c7590b6` (run
 `40556112874`, all six jobs). The rr-9 route proof is scripted for the
-owner (`scratchpad/rr9-route/run.sh` of session `315c7d81`).
+owner (`scratchpad/rr9-route/run.sh` of session `315c7d81`). <!-- lint: allow (session scratchpad script, not a repository path) -->
 
 **Intermittent tests to watch (first seen this review, none with a prior
 history):** `UnixWorkerContainmentRegistryTests.A_transient_identity_failure_does_not_release_a_live_escape`
@@ -200,7 +200,7 @@ check per `.agents/repo-guidance.md`; next action is a version bump plus the
 battery. Host note for the Pester hook publish: `.agents/machines.md`.
 
 **rtk 1.0 contract repair and rc.4, 2026-10-23 (owner go):** the first
-`0.3.0-rc.4` release run `40047540862` (branch `release/0.3.0-rc.4` at
+`0.3.0-rc.4` release run `40047540862` (branch `release/0.3.0-rc.4` at <!-- lint: allow (Git branch, not a repository path) -->
 `deee603`) failed on all five legs: rtk 1.0.1 rejects
 `hook check --agent ptk` with exit 2, which also silently disabled routing for
 any user on rtk 1.x and broke the installer probe. PTK now uses the documented

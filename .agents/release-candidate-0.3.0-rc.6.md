@@ -14,13 +14,13 @@ Publishing stays an owner action.
   on windows/ubuntu/macos, server tests 1,288 on each, handshake passed on
   each; the former `siem` jobs no longer exist).
 - Native release workflow: `40575011312`, all five native legs and the draft
-  assembly passed (dispatched on `release/0.3.0-rc.6`, `version=0.3.0-rc.6`).
+  assembly passed (dispatched on `release/0.3.0-rc.6`, `version=0.3.0-rc.6`). <!-- lint: allow (Git branch, not a repository path) -->
 - Draft release: `v0.3.0-rc.6`, draft and prerelease, target `4c9b2198`,
   seven assets (`ptk-0.3.0-rc.6-{win-x64,win-arm64}.zip`,
   `ptk-0.3.0-rc.6-{linux-x64,linux-arm64,osx-arm64}.tar.gz`,
   `ptk-installer.zip`, `SHA256SUMS`); the receiver archives are gone.
 - Build branch on canonical `origin`: `release/0.3.0-rc.6`, pointing at the source above. <!-- lint: allow (Git branch, not a repository path) -->
-  Deleted on the owner's word 2026-10-27, with `release/0.3.0-rc.3`
+  Deleted on the owner's word 2026-10-27, with `release/0.3.0-rc.3` <!-- lint: allow (Git branch, not a repository path) -->
   through `rc.5`, from GitHub and the Gitea mirror: every head was an
   ancestor of `master`, the rc.4–rc.6 heads equal their `v*` tags, and
   rc.3 (never published) keeps its source as its draft's target SHA
@@ -86,7 +86,7 @@ Publishing stays an owner action.
 - winget: move microsoft/winget-pkgs#460717 to rc.6 or open its successor:
   the owner chose 2026-10-27 to swap in an rc.6 request and close #460717
   with a link to it. Auto mode refuses the submission, so the owner runs
-  `scratchpad/winget-rc6/swap.sh` of session `315c7d81` (the publish
+  `scratchpad/winget-rc6/swap.sh` of session `315c7d81` (the publish <!-- lint: allow (session scratchpad script, not a repository path) -->
   script's winget path with the validated manifests, hashes checked against
   rc.6's `SHA256SUMS`). Done 2026-10-27: the owner's run opened
   microsoft/winget-pkgs#463601 ("New package: Roethlar.PowerShellTokenKiller

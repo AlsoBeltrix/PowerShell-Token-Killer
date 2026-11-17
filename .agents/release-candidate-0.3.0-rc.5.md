@@ -63,8 +63,8 @@ Validation-only run `40063229735` at `b707272` passed all seven jobs
 Owner-dispatched publication run `40064123377` (from `master`): all seven
 validation jobs passed, then:
 
-- **Homebrew** `roethlar/homebrew-tap` `Formula/ptk.rb` → rc.5 assets.
-- **Scoop** `roethlar/scoop-bucket` `bucket/ptk.json` → version `0.3.0-rc.5`.
+- **Homebrew** `roethlar/homebrew-tap` `Formula/ptk.rb` → rc.5 assets. <!-- lint: allow (path in external roethlar/homebrew-tap repository, not this repo) -->
+- **Scoop** `roethlar/scoop-bucket` `bucket/ptk.json` → version `0.3.0-rc.5`. <!-- lint: allow (path in external roethlar/scoop-bucket repository, not this repo) -->
 - **AUR** `ptk-bin` created (`c36f8e6`, `pkgver = 0.3.0rc5`, depends on
   `rtk`); the AUR RPC had not yet indexed the new package minutes later,
   though the git repo and package page exist.
@@ -75,7 +75,7 @@ validation jobs passed, then:
 
 - **winget**: the owner ran the publisher, opening
   [microsoft/winget-pkgs#460717](https://github.com/microsoft/winget-pkgs/pull/460717).
-  Its files landed under the owner's existing `manifests/r/Roethlar/`
+  Its files landed under the owner's existing `manifests/r/Roethlar/` <!-- lint: allow (path in external microsoft/winget-pkgs repository, not this repo) -->
   folder with the lowercase `roethlar.PowerShellTokenKiller` identifier;
   the bot labeled it `Manifest-Validation-Error` ("The path and
   PackageIdentifier are case sensitive"). `6317f79` switched the

@@ -45,8 +45,8 @@ approval.
 and its 2026-10-27 amendment).** The export destinations and coordinator,
 the mini-SIEM receiver, `ptk-audit-admin` and the web UI are being removed
 under `.agents/plans/audit-siem-removal.md` (the receiver and its release
-legs went 2026-10-27). The local audit journal, its startup behaviour and its
-proof gates stay and are maintained as before. No agent time on the SIEM
+legs went 2026-10-27). The local call metadata journal and its proof gates stay. The 2026-12-02
+decision retired payload archival and startup scans of archived content. No agent time on the SIEM
 integration except its removal.
 
 Confirmed automated verification commands (re-run 2026-09-04 at clean

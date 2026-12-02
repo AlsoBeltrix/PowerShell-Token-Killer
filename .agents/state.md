@@ -5,6 +5,11 @@ short and update it when important repo facts change.
 
 ## Now
 
+The 2026-12-02 decision in `.agents/decisions.md` supersedes the payload
+retention portions of the October journal guidance. The supervisor now uses a
+metadata-only journal. The regression cases in `AuditProgramStartupTests`
+exercise both a fresh root and a root containing a legacy archive.
+
 **Owner rulings, 2026-10-27 (on `nagatha`, one at a time):** the removal is
 the SIEM integration only (export destinations and coordinator, mini-SIEM
 receiver, `ptk-audit-admin`, the web UI); the local audit journal and

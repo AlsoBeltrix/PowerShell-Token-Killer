@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using ModelContextProtocol.Protocol;
 using PtkMcpServer.Audit;
 
 namespace PtkMcpServer.Tests;
@@ -272,49 +271,6 @@ public sealed class AuditEvidenceRetentionTests : IDisposable
     }
 
     [Fact]
-    public void Call_context_routes_capacity_retention_through_its_audit_journal()
-    {
-        var options = Options("call-publication", evidenceAggregateBytes: 256);
-        using var fixture = JournalFixture.Create(options);
-        var store = new ScriptEvidenceStore(options);
-        var retained = store.Store("retained before audited call");
-        var retainedPath = EvidencePath(options, retained);
-        var context = new AuditCallContext(
-            fixture.Journal,
-            new ScriptEvidenceStoreProvider(store));
-        var metadata = CaptureInvokeMetadata();
-
-        Assert.True(context.TryBegin(metadata, "replacement call script", out var failure), failure);
-        context.CompleteCall("completed", "ok");
-
-        Assert.False(File.Exists(retainedPath));
-        var events = Events(fixture.Sink);
-        Assert.Equal(
-            [
-                "evidence.retention_intent",
-                "evidence.retention_completed",
-                "call.accepted",
-                "call.completed",
-            ],
-            events.Select(EventType));
-        AssertRetentionTuple(events[0], retained, "local_committed", "capacity_pressure");
-        var retentionCorrelation = events[0].GetProperty("correlation");
-        var acceptedCorrelation = events[2].GetProperty("correlation");
-        var callId = acceptedCorrelation.GetProperty("call_id").GetString();
-        Assert.NotNull(callId);
-        Assert.Equal(callId, retentionCorrelation.GetProperty("call_id").GetString());
-        Assert.Equal(
-            callId,
-            events[1].GetProperty("correlation").GetProperty("call_id").GetString());
-        Assert.Equal(
-            events[2].GetProperty("actor").GetRawText(),
-            events[0].GetProperty("actor").GetRawText());
-        Assert.Equal(
-            events[2].GetProperty("session").GetRawText(),
-            events[0].GetProperty("session").GetRawText());
-    }
-
-    [Fact]
     public void Missing_two_slot_reservation_deletes_nothing_and_emits_nothing()
     {
         var options = Options(
@@ -507,28 +463,6 @@ public sealed class AuditEvidenceRetentionTests : IDisposable
                 return document.RootElement.Clone();
             })
             .ToArray();
-
-    private static AuditCallMetadata CaptureInvokeMetadata()
-    {
-        Assert.True(AuditCallMetadataCapture.TryCapture(
-            new CallToolRequestParams
-            {
-                Name = "ptk_invoke",
-                Arguments = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-                {
-                    ["script"] = JsonSerializer.SerializeToElement("placeholder"),
-                },
-            },
-            new AuditClientContext("retention-test", "1", "session"),
-            TimeSpan.FromSeconds(10),
-            TimeSpan.FromSeconds(30),
-            DateTimeOffset.UtcNow,
-            out var metadata,
-            out _,
-            out var failure),
-            failure);
-        return metadata!;
-    }
 
     private static string? EventType(JsonElement value) =>
         value.GetProperty("event_type").GetString();

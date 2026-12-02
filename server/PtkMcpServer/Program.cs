@@ -55,26 +55,20 @@ builder.Services.AddSingleton(auditStartup.AuditOptions);
 builder.Services.AddSingleton(
     sp => new AuditHealth(sp.GetRequiredService<AuditOptions>()));
 builder.Services.AddSingleton(_ => new OutputStore(OutputStoreOptions.Production()));
-builder.Services.AddSingleton(sp => new ScriptEvidenceStoreProvider(
-    sp.GetRequiredService<AuditOptions>()));
 builder.Services.AddScoped<AuditCallContextAccessor>();
 builder.Services.AddSingleton(sp => new AuditRuntimeGate(
     sp.GetRequiredService<AuditOptions>(),
-        sp.GetRequiredService<AuditHealth>(),
-        sp.GetRequiredService<ScriptEvidenceStoreProvider>(),
-        producerVersion,
-        outputStore: sp.GetRequiredService<OutputStore>()));
+    sp.GetRequiredService<AuditHealth>(),
+    producerVersion));
 // The gate's hosted service is registered before the supervisor lifecycle so
 // audit startup is durable before any session infrastructure starts.
 builder.Services.AddSingleton<IHostedService>(
     sp => sp.GetRequiredService<AuditRuntimeGate>());
 
 // One supervisor owns this MCP connection's bounded worker/session registry.
-// Submitted scripts execute only in contained worker processes. Constructing
-// the supervisor spawns nothing; ordering does the audit gating — the gate's
-// hosted service starts first, so a failed audit startup aborts the host
-// before the supervisor lifecycle or the MCP transport ever start, and the
-// audit call filter refuses any call that is not admitted to the journal.
+// Submitted scripts execute only in contained worker processes. The transport
+// can report a journal startup failure through ptk_state. The audit call
+// filter requires durable metadata before it admits execution.
 builder.Services.AddSingleton(sp =>
 {
     var health = sp.GetRequiredService<AuditHealth>();

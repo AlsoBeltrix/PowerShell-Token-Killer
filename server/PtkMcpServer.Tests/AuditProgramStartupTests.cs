@@ -71,10 +71,19 @@ public sealed class AuditProgramStartupTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task A_healthy_audit_root_serves_and_journals_the_invoke()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Supervisor_journals_call_metadata_without_accessing_archived_content(bool existingArchive)
     {
         var auditRoot = NewRoot("healthy-audit");
+        var archive = Path.Combine(auditRoot, "evidence");
+        var sentinel = Path.Combine(archive, "legacy-content");
+        if (existingArchive)
+        {
+            Directory.CreateDirectory(archive);
+            await File.WriteAllTextAsync(sentinel, "untouched");
+        }
         using var process = StartServer(auditRoot);
         var stderr = process.StandardError.ReadToEndAsync();
         try
@@ -106,16 +115,19 @@ public sealed class AuditProgramStartupTests : IDisposable
             Assert.Contains("audit: healthy mode=local-only", text, StringComparison.Ordinal);
             Assert.DoesNotContain("audit: disabled", text, StringComparison.Ordinal);
 
-            // The journal is real: the served invoke left durable artifacts
-            // under the configured root (host identity plus journal bytes).
-            var artifacts = Directory.GetFiles(
-                auditRoot,
-                "*",
-                SearchOption.AllDirectories);
-            Assert.NotEmpty(artifacts);
-            Assert.Contains(
-                artifacts,
-                file => new FileInfo(file).Length > 0);
+            process.StandardInput.Close();
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            var spool = Directory.GetFiles(Path.Combine(auditRoot, "spool"), "*.jsonl");
+            var journal = string.Join("\n", await Task.WhenAll(spool.Select(ReadAllTextAfterReleaseAsync)));
+            Assert.Contains("\"event_type\":\"call.completed\"", journal);
+            Assert.DoesNotContain("audited-effect", journal);
+            Assert.DoesNotContain("evidence_manifest", journal);
+            Assert.Equal(existingArchive, Directory.Exists(archive));
+            if (existingArchive)
+            {
+                Assert.Equal(sentinel, Assert.Single(Directory.GetFileSystemEntries(archive)));
+                Assert.Equal("untouched", await File.ReadAllTextAsync(sentinel));
+            }
         }
         finally
         {

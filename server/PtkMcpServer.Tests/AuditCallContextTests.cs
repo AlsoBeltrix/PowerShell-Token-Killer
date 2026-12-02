@@ -41,8 +41,7 @@ public sealed class AuditCallContextTests : IDisposable
         string rootCoverage)
     {
         using var fixture = CreateFixture(
-            Call("ptk_invoke", ("script", "'terminal-matrix'")),
-            exactScript: "'terminal-matrix'");
+            Call("ptk_invoke", ("script", "'terminal-matrix'")));
         Assert.True(fixture.Context.BeginValidation());
         Assert.True(await AuthorizePlanAndDispatchAsync(
             fixture.Context,
@@ -90,8 +89,7 @@ public sealed class AuditCallContextTests : IDisposable
     {
         const string script = "git diff | Set-Content patch.txt";
         using var fixture = CreateFixture(
-            Call("ptk_invoke", ("script", script)),
-            exactScript: script);
+            Call("ptk_invoke", ("script", script)));
         Assert.True(fixture.Context.BeginValidation());
         var plan = new ExecutionPlan(
             script,
@@ -136,8 +134,7 @@ public sealed class AuditCallContextTests : IDisposable
     {
         const string script = "git status";
         using var fixture = CreateFixture(
-            Call("ptk_invoke", ("script", script)),
-            exactScript: script);
+            Call("ptk_invoke", ("script", script)));
         Assert.True(fixture.Context.BeginValidation());
         var rtkPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "audit-rtk"));
         var plan = new ExecutionPlan(
@@ -216,8 +213,7 @@ public sealed class AuditCallContextTests : IDisposable
     {
         const string script = "git status";
         using var fixture = CreateFixture(
-            Call("ptk_invoke", ("script", script)),
-            exactScript: script);
+            Call("ptk_invoke", ("script", script)));
         Assert.True(fixture.Context.BeginValidation());
         var plan = new ExecutionPlan(
             script,
@@ -293,7 +289,6 @@ public sealed class AuditCallContextTests : IDisposable
         const string script = "git status";
         using var fixture = CreateFixture(
             Call("ptk_invoke", ("script", script)),
-            exactScript: script,
             journalFault: (point, append) =>
                 point == AuditSinkFaultPoint.BeforeAppend && append == 7);
         Assert.True(fixture.Context.BeginValidation());
@@ -330,8 +325,7 @@ public sealed class AuditCallContextTests : IDisposable
     {
         const string script = "git status";
         using var fixture = CreateFixture(
-            Call("ptk_invoke", ("script", script)),
-            exactScript: script);
+            Call("ptk_invoke", ("script", script)));
         Assert.True(fixture.Context.BeginValidation());
         var rtkPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "audit-rtk"));
         var plan = new ExecutionPlan(
@@ -387,8 +381,7 @@ public sealed class AuditCallContextTests : IDisposable
     public void Preflight_refusal_has_no_execution_event_and_is_terminally_not_started()
     {
         using var fixture = CreateFixture(
-            Call("ptk_invoke", ("script", "'never-ran'")),
-            exactScript: "'never-ran'");
+            Call("ptk_invoke", ("script", "'never-ran'")));
         Assert.True(fixture.Context.BeginValidation());
 
         fixture.Context.RecordInvokeResult(
@@ -437,7 +430,7 @@ public sealed class AuditCallContextTests : IDisposable
         var workingDirectory = Directory.CreateDirectory(
             Path.Combine(repository, "src", "module")).FullName;
 
-        using var fixture = CreateFixture(call, exactScript: script);
+        using var fixture = CreateFixture(call);
         Assert.True(fixture.Context.BeginValidation());
         var plan = new ExecutionPlan(
             script,
@@ -483,7 +476,6 @@ public sealed class AuditCallContextTests : IDisposable
 
     private ContextFixture CreateFixture(
         CallToolRequestParams call,
-        string? exactScript,
         Func<AuditSinkFaultPoint, int, bool>? journalFault = null)
     {
         const int maxRecordBytes = 4096;
@@ -517,7 +509,6 @@ public sealed class AuditCallContextTests : IDisposable
             binaryDigest: null,
             hostId: Guid.Parse("12345678-1234-4abc-8def-0123456789ab"),
             supervisorBootId: Guid.Parse("22345678-1234-4abc-8def-0123456789ab"));
-        var evidence = new ScriptEvidenceStore(options.EvidenceDirectory);
         Assert.True(AuditCallMetadataCapture.TryCapture(
             call,
             new AuditClientContext("context-test", "1", "session"),
@@ -525,12 +516,10 @@ public sealed class AuditCallContextTests : IDisposable
             TimeSpan.FromSeconds(30),
             DateTimeOffset.UtcNow,
             out var metadata,
-            out var capturedScript,
             out var failure),
             failure);
-        Assert.Equal(exactScript, capturedScript);
-        var context = new AuditCallContext(journal, evidence);
-        Assert.True(context.TryBegin(metadata!, capturedScript, out failure), failure);
+        var context = new AuditCallContext(journal);
+        Assert.True(context.TryBegin(metadata!, out failure), failure);
         return new ContextFixture(sink, journal, context);
     }
 

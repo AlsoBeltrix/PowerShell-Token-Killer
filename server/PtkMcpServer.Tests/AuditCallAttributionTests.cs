@@ -207,7 +207,6 @@ public sealed class AuditCallAttributionTests
             TimeSpan.FromHours(1),
             Now,
             out metadata,
-            out _,
             out failure);
 
     private static void AssertRejected(

@@ -77,15 +77,15 @@ Check with `claude mcp list`; remove with `claude mcp remove ptk`.
 
 Auditing is mandatory and fail-closed. Every supervisor boot opens a local
 audit journal (default `~/.ptk/audit`, override `PTK_AUDIT_ROOT`) before
-serving any tool call: with a healthy root, every invoke is journaled durably
-before it runs — including the **exact submitted script bytes** as protected
-evidence — and with an unwritable or refused root the transport stays up but
-every invoke is refused fail-closed until the root heals. `ptk_state` reports
-real audit health.
+serving any tool call. It records call metadata before execution and records the
+outcome on completion. If the journal is unwritable, the transport stays up,
+`ptk_state` reports the problem, and PTK refuses execution until the journal
+can write again.
 
-**Protect the audit root as sensitive data.** Journaled scripts can contain
-passwords, tokens, and customer data; the store is created owner-only, and
-backups or copies of it need the same protection.
+Script bodies, caller responses and captured output are excluded from the
+journal. Session output recovery uses the separate, short-lived output store.
+The supervisor ignores any `evidence` directory created by an older version.
+Protect the audit root and its backups, which can identify users and paths.
 
 The journal is local only. The SIEM integration (export destinations, the
 standalone receiver, the loopback web UI and the `PtkAuditAdmin` tool) was

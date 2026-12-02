@@ -34,6 +34,15 @@ live rule now owned elsewhere - archive it per the rule above: move it verbatim 
 
 ## Decisions
 
+### ACTIVE (2026-12-02) — Journal call metadata only
+
+The owner retired the local archive of submitted scripts, tool responses and
+captured output. The supervisor must neither open historical payloads during
+startup or tool calls nor create new ones. Existing on-disk archives belong
+to the operator. The mandatory metadata journal and the session output
+recovery store keep their existing roles. This narrows the 2026-10-27
+direction to preserve local journaling.
+
 ### ACTIVE (2026-10-27): Audit and SIEM are dead; their code is to be removed
 
 **Status:** Active — the owner, 2026-10-27: "I don't want agents to spend dev

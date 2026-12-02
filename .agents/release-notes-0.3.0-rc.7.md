@@ -16,3 +16,5 @@ recovery through `ptk_output` still works.
 
 The release includes native packages for Windows x64 and arm64, Linux x64
 and arm64, and macOS arm64, plus the installer bundle and SHA-256 checksums.
+
+The packages were built from commit `17169ed0`. [CI](https://github.com/AlsoBeltrix/PowerShell-Token-Killer/actions/runs/46906174304) · [Native builds](https://github.com/AlsoBeltrix/PowerShell-Token-Killer/actions/runs/46906216516) · [Downloaded-package verification](https://github.com/AlsoBeltrix/PowerShell-Token-Killer/actions/runs/46908062243)

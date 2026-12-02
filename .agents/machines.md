@@ -2520,3 +2520,14 @@ green product as a regression.
 - Focused S4 coverage passed 5/5: correlation and exact evidence, command search, filters/cursor, explicit missing attribution, accepted-to-late-terminal update, dashboard/health/surface separation, and bounded-list versus protected full quarantine evidence. Mutation proof removed `ActivityEndpoints.Map`; all 5 focused tests failed against `404`/missing APIs, then passed 5/5 after restoration.
 - Complete verification passed: receiver 351/351; server 1,346/1,346 (two pre-existing xUnit analyzer warnings); Pester 112 passed and 3 platform-skipped; registered five-tool handshake passed, including audit journaling and fail-closed refusal; `-warnaserror` SIEM build had zero warnings; all five server and all three SIEM projects reported no vulnerable direct or transitive NuGet packages; `git diff --check` was clean.
 - Published-layout proof used commit identity rather than checkout identity: `siem/build-package.ps1` built `0.3.0-s4` `osx-arm64`, `siem/verify-package.ps1` verified full source commit `a022fa3d15b0707f674a63ef4bf410aeff1a5c97`, and the packaged executable launched in a fresh protected user-home root with copied local proof PKI and fresh random tokens/ports. It served the `PTK mini-SIEM` activity UI, authenticated `/api/activities` returned an empty fresh store, and authenticated `/api/health` reported `waiting_for_first_event`. The exact temporary proof root was then removed.
+
+## `continuum` — Linux x86_64 clone (2026-12-02)
+
+- `dotnet` and Pester were not found on this host. The post-merge battery at
+  `47a735c3` ran with a temporary .NET SDK 10.0.404 and Pester 5.9.1 held in a
+  session scratchpad (not installed): Pester 134 passed, 3 skipped; server
+  tests 1,280 passed; registration-command handshake passed.
+- A missing `dotnet` can still report exit 0 through `ptk_invoke` when the
+  command is piped; check for actual test totals.
+- This clone has one remote, `origin` (canonical GitHub). The magneto Gitea
+  mirror is not configured here.

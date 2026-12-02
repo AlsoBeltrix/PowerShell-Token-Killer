@@ -5,6 +5,15 @@ short and update it when important repo facts change.
 
 ## Now
 
+**rc.7 package channels are not published (checked 2026-12-02):** Homebrew,
+Scoop and AUR still serve rc.6, and no rc.7 winget request exists. Automatic
+publication run `46909561029` stopped because the macOS Homebrew validation
+job was never given a runner, so the publish jobs did not run. rc.6's winget
+request microsoft/winget-pkgs#463601 is still open. Re-dispatch is a
+publication and waits on the owner. CI on merge `bbf39041` passed on Ubuntu
+and Windows; its macOS job also got no runner. The tag-triggered `Release`
+run `46909554643` failed only because the release already existed.
+
 Published `v0.3.0-rc.7` on 2026-12-02. Release and verification evidence
 are in `.agents/release-candidate-0.3.0-rc.7.md`. The 2026-12-02 decision
 in `.agents/decisions.md` supersedes the payload retention portions of the

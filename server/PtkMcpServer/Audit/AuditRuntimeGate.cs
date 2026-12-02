@@ -17,8 +17,6 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
     private readonly object _constructionGate = new();
     private readonly AuditOptions _options;
     private readonly AuditHealth _health;
-    private readonly ScriptEvidenceStoreProvider _evidence;
-    private readonly OutputStore? _outputStore;
     private readonly string _producerVersion;
     private readonly Func<AuditRuntimeResources> _openRuntime;
 
@@ -29,7 +27,6 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
     private Task? _stopTask;
     private TaskCompletionSource<bool>? _activeCallsDrained;
     private int _activeCalls;
-    private bool _testOperational;
     private bool _stopping;
     private bool _disposed;
     private DateTimeOffset _lastActivityUtc = DateTimeOffset.UtcNow;
@@ -37,21 +34,16 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
     internal AuditRuntimeGate(
         AuditOptions options,
         AuditHealth health,
-        ScriptEvidenceStoreProvider evidence,
         string producerVersion,
         Func<AuditJournal>? openJournal = null,
-        Func<AuditRuntimeResources>? openRuntime = null,
-        OutputStore? outputStore = null)
+        Func<AuditRuntimeResources>? openRuntime = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(health);
-        ArgumentNullException.ThrowIfNull(evidence);
         ArgumentException.ThrowIfNullOrWhiteSpace(producerVersion);
 
         _options = options;
         _health = health;
-        _evidence = evidence;
-        _outputStore = outputStore;
         _producerVersion = producerVersion;
         if (openJournal is not null && openRuntime is not null)
         {
@@ -63,32 +55,8 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
             : () => AuditRuntimeResources.OpenLocal(
                 _options,
                 _health,
-                _producerVersion,
-                _evidence));
+                _producerVersion));
     }
-
-    private AuditRuntimeGate(
-        AuditOptions options,
-        AuditHealth health,
-        AuditJournal journal,
-        ScriptEvidenceStoreProvider evidence)
-    {
-        _options = options;
-        _health = health;
-        _evidence = evidence;
-        _producerVersion = "test";
-        _openRuntime = () => new AuditRuntimeResources(journal, ownsJournal: false);
-        _resources = new AuditRuntimeResources(journal, ownsJournal: false);
-        _journal = journal;
-        _testOperational = true;
-    }
-
-    internal static AuditRuntimeGate CreateOperationalForTests(
-        AuditOptions options,
-        AuditHealth health,
-        AuditJournal journal,
-        ScriptEvidenceStore evidence) =>
-        new(options, health, journal, new ScriptEvidenceStoreProvider(evidence));
 
     internal AuditHealth Health => _health;
 
@@ -151,13 +119,13 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
             lock (_gate)
             {
                 if (_disposed || _stopping ||
-                    (!_testOperational && _lifecycle?.IsStarted != true))
+                    _lifecycle?.IsStarted != true)
                 {
                     context = null;
                     return false;
                 }
 
-                context = new AuditCallContext(_journal!, _evidence, _outputStore);
+                context = new AuditCallContext(_journal!);
                 return true;
             }
         }
@@ -165,13 +133,12 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
 
     /// <summary>
     /// Serializes the complete acceptance transaction (startup recovery,
-    /// evidence persistence, journal recovery/reservation, and call.accepted)
+    /// journal recovery/reservation, and call.accepted)
     /// and returns an active-call lease. Shutdown cannot write server.stopped
     /// until every returned lease has been released after its terminal path.
     /// </summary>
     internal bool TryBeginCall(
         AuditCallMetadata metadata,
-        string? exactSubmittedScript,
         out AuditCallContext? context,
         out AuditRuntimeCallLease? callLease,
         out string? failureClass)
@@ -232,15 +199,15 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
             lock (_gate)
             {
                 if (_disposed || _stopping ||
-                    (!_testOperational && _lifecycle?.IsStarted != true))
+                    _lifecycle?.IsStarted != true)
                 {
                     failureClass = _stopping ? "journal.closed" : "journal.lifecycle";
                     return false;
                 }
             }
 
-            var candidate = new AuditCallContext(_journal!, _evidence, _outputStore);
-            if (!candidate.TryBegin(metadata, exactSubmittedScript, out failureClass))
+            var candidate = new AuditCallContext(_journal!);
+            if (!candidate.TryBegin(metadata, out failureClass))
                 return false;
 
             lock (_gate)
@@ -429,7 +396,7 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
     private bool CanConstructRuntimeLocked()
     {
         if (_disposed || _stopping ||
-            (!_testOperational && _lifecycle?.IsStarted != true))
+            _lifecycle?.IsStarted != true)
         {
             return false;
         }
@@ -460,15 +427,6 @@ internal sealed class AuditRuntimeGate : IHostedService, IDisposable
 
             candidateLifecycle = new AuditServerLifecycle(candidateJournal, _options);
             candidateLifecycle.EnsureStarted();
-            try
-            {
-                _evidence.RetainEligible(candidateJournal);
-            }
-            catch (ScriptEvidenceStorageException)
-            {
-                candidateJournal.EnterExternalUnavailable("evidence.storage");
-                throw;
-            }
             candidateResources.StartExporter();
 
             lock (_gate)

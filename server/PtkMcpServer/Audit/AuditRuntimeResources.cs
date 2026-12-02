@@ -31,12 +31,10 @@ internal sealed class AuditRuntimeResources : IDisposable
     internal static AuditRuntimeResources OpenLocal(
         AuditOptions options,
         AuditHealth health,
-        string producerVersion,
-        ScriptEvidenceStoreProvider evidence)
+        string producerVersion)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(health);
-        ArgumentNullException.ThrowIfNull(evidence);
         ArgumentException.ThrowIfNullOrWhiteSpace(producerVersion);
         if (options.ProtectionMode != AuditProtectionMode.LocalOnly)
         {
@@ -45,27 +43,7 @@ internal sealed class AuditRuntimeResources : IDisposable
                 nameof(options));
         }
 
-        AuditJournal? journal = null;
-        try
-        {
-            // The complete retained topology was reconciled before this writer
-            // can run its constructor retention. A failed proof never reaches
-            // this point, so capacity recovery cannot turn uncertainty into
-            // deletion.
-            journal = AuditJournalFactory.OpenReconciledLocal(
-            options,
-            health,
-            producerVersion,
-            evidence,
-            null);
-            var resources = new AuditRuntimeResources(journal);
-            journal = null;
-            return resources;
-        }
-        finally
-        {
-            journal?.Dispose();
-        }
+        return new AuditRuntimeResources(AuditJournalFactory.Open(options, health, producerVersion));
     }
 
     internal void StartExporter()

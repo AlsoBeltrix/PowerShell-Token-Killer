@@ -1,5 +1,4 @@
 using System.Text.Json;
-using ModelContextProtocol.Protocol;
 using PtkMcpServer.Audit;
 
 namespace PtkMcpServer.Tests;
@@ -9,44 +8,6 @@ public sealed class AuditEvidenceOrphanReconcilerTests : IDisposable
     private const string ConfigurationIdentity =
         "abababababababababababababababababababababababababababababababab";
     private readonly List<string> _roots = [];
-
-    [Fact]
-    public void Failed_append_with_no_written_bytes_is_proved_unreferenced()
-    {
-        using var fixture = CreateFixture(wrapSink: sink => new FailFirstAppendSink(sink));
-        var context = new AuditCallContext(fixture.Journal, fixture.Evidence);
-
-        Assert.False(context.TryBegin(
-            CaptureInvokeMetadata(),
-            "never written",
-            out var failure));
-
-        Assert.Equal("journal.persistence", failure);
-        Assert.Empty(AwaitingPaths(fixture.Options));
-        Assert.Single(Directory.GetFiles(
-            fixture.Options.EvidenceDirectory,
-            "*.unreferenced.script"));
-    }
-
-    [Fact]
-    public void Append_failure_after_durable_flush_finds_reference_and_keeps_evidence_pinned()
-    {
-        using var fixture = CreateFixture(
-            sinkFault: (point, attempt) =>
-                point == FileAuditSinkFaultPoint.AfterPhysicalFlush && attempt == 1);
-        var context = new AuditCallContext(fixture.Journal, fixture.Evidence);
-
-        Assert.False(context.TryBegin(
-            CaptureInvokeMetadata(),
-            "durable despite reported failure",
-            out var failure));
-
-        Assert.Equal("journal.persistence", failure);
-        Assert.Single(AwaitingPaths(fixture.Options));
-        Assert.Empty(Directory.GetFiles(
-            fixture.Options.EvidenceDirectory,
-            "*.unreferenced.script"));
-    }
 
     [Fact]
     public void Referenced_evidence_in_rotated_segment_remains_pinned()
@@ -144,48 +105,6 @@ public sealed class AuditEvidenceOrphanReconcilerTests : IDisposable
         Assert.False(reconciler.ReconcileNow());
 
         Assert.Single(AwaitingPaths(fixture.Options));
-        Assert.Empty(Directory.GetFiles(
-            fixture.Options.EvidenceDirectory,
-            "*.unreferenced.script"));
-    }
-
-    [Fact]
-    public void Local_failed_append_with_no_written_bytes_is_proved_unreferenced()
-    {
-        using var fixture = CreateLocalFixture(
-            wrapSink: sink => new FailFirstAppendSink(sink));
-        var context = new AuditCallContext(fixture.Journal, fixture.Evidence);
-
-        Assert.False(context.TryBegin(
-            CaptureInvokeMetadata(),
-            "local never written",
-            out var failure));
-
-        Assert.Equal("journal.persistence", failure);
-        Assert.Empty(AwaitingPaths(fixture.Options));
-        Assert.Single(Directory.GetFiles(
-            fixture.Options.EvidenceDirectory,
-            "*.unreferenced.script"));
-    }
-
-    [Fact]
-    public void Local_append_failure_after_flush_promotes_durable_reference()
-    {
-        using var fixture = CreateLocalFixture(
-            sinkFault: (point, attempt) =>
-                point == FileAuditSinkFaultPoint.AfterPhysicalFlush && attempt == 1);
-        var context = new AuditCallContext(fixture.Journal, fixture.Evidence);
-
-        Assert.False(context.TryBegin(
-            CaptureInvokeMetadata(),
-            "local durable reference",
-            out var failure));
-
-        Assert.Equal("journal.persistence", failure);
-        Assert.Empty(AwaitingPaths(fixture.Options));
-        Assert.Single(Directory.GetFiles(
-            fixture.Options.EvidenceDirectory,
-            "*.local-committed.script"));
         Assert.Empty(Directory.GetFiles(
             fixture.Options.EvidenceDirectory,
             "*.unreferenced.script"));
@@ -295,24 +214,22 @@ public sealed class AuditEvidenceOrphanReconcilerTests : IDisposable
         }
     }
 
-    private AnchoredFixture CreateFixture(
-        Func<FileAuditSinkFaultPoint, int, bool>? sinkFault = null,
-        Func<FileAuditJournalSink, IAuditJournalSink>? wrapSink = null)
+    private AnchoredFixture CreateFixture()
     {
         var options = CreateOptions(NewRoot());
         var supervisorBootId = Guid.NewGuid();
         using var preparation = FileAuditJournalSink.PrepareAnchored(
             options,
             supervisorBootId,
-            faultInjector: sinkFault);
+            faultInjector: null);
         var checkpoint = preparation.CreateCheckpointStore();
         var fileSink = preparation.Activate(checkpoint);
-        var sink = wrapSink?.Invoke(fileSink) ?? fileSink;
+
         var health = new AuditHealth(options);
         var journal = new AuditJournal(
             options,
             health,
-            sink,
+            fileSink,
             "evidence-reconcile-test",
             binaryDigest: null,
             Guid.NewGuid(),
@@ -320,30 +237,6 @@ public sealed class AuditEvidenceOrphanReconcilerTests : IDisposable
         var evidence = new ScriptEvidenceStoreProvider(
             new ScriptEvidenceStore(options));
         return new AnchoredFixture(options, journal, checkpoint, evidence);
-    }
-
-    private LocalFixture CreateLocalFixture(
-        Func<FileAuditSinkFaultPoint, int, bool>? sinkFault = null,
-        Func<FileAuditJournalSink, IAuditJournalSink>? wrapSink = null)
-    {
-        var options = CreateLocalOptions(NewRoot());
-        var supervisorBootId = Guid.NewGuid();
-        var fileSink = new FileAuditJournalSink(
-            options,
-            supervisorBootId,
-            faultInjector: sinkFault);
-        var sink = wrapSink?.Invoke(fileSink) ?? fileSink;
-        var journal = new AuditJournal(
-            options,
-            new AuditHealth(options),
-            sink,
-            "local-evidence-reconcile-test",
-            binaryDigest: null,
-            Guid.NewGuid(),
-            supervisorBootId);
-        var evidence = new ScriptEvidenceStoreProvider(
-            new ScriptEvidenceStore(options));
-        return new LocalFixture(options, journal, evidence);
     }
 
     private AuditOptions CreateOptions(string root) => AuditOptions.Create(
@@ -437,28 +330,6 @@ public sealed class AuditEvidenceOrphanReconcilerTests : IDisposable
             File.SetLastWriteTimeUtc(retainedFloor, DateTime.UtcNow.AddHours(-1));
             return retainedFloor;
         }
-    }
-
-    private static AuditCallMetadata CaptureInvokeMetadata()
-    {
-        Assert.True(AuditCallMetadataCapture.TryCapture(
-            new CallToolRequestParams
-            {
-                Name = "ptk_invoke",
-                Arguments = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-                {
-                    ["script"] = JsonSerializer.SerializeToElement("placeholder"),
-                },
-            },
-            new AuditClientContext("evidence-reconcile-test", "1", "session"),
-            TimeSpan.FromSeconds(10),
-            TimeSpan.FromSeconds(30),
-            DateTimeOffset.UtcNow,
-            out var metadata,
-            out _,
-            out var failure),
-            failure);
-        return metadata!;
     }
 
     private static void AppendRecord(
@@ -558,54 +429,4 @@ public sealed class AuditEvidenceOrphanReconcilerTests : IDisposable
             Checkpoint.Dispose();
         }
     }
-
-    private sealed record LocalFixture(
-        AuditOptions Options,
-        AuditJournal Journal,
-        ScriptEvidenceStoreProvider Evidence) : IDisposable
-    {
-        public void Dispose() => Journal.Dispose();
-    }
-
-    private sealed class FailFirstAppendSink(FileAuditJournalSink inner) :
-        IAuditJournalSink,
-        IAuditCommittedSpoolSource
-    {
-        private readonly FileAuditJournalSink _inner = inner;
-        private int _failed;
-
-        public long SegmentCapacityBytes => _inner.SegmentCapacityBytes;
-        public long AggregateCapacityBytes => _inner.AggregateCapacityBytes;
-        public long CurrentSegmentBytes => _inner.CurrentSegmentBytes;
-        public long TotalBytes => _inner.TotalBytes;
-        public AuditSpoolSegmentIdentity CurrentSegmentIdentity =>
-            ((IAuditCommittedSpoolSource)_inner).CurrentSegmentIdentity;
-
-        public bool CanReserve(long reservedBytes) => _inner.CanReserve(reservedBytes);
-
-        public void Append(ReadOnlyMemory<byte> line)
-        {
-            if (Interlocked.Exchange(ref _failed, 1) == 0)
-                throw new IOException("Injected pre-write failure.");
-            _inner.Append(line);
-        }
-
-        public void FlushToDisk() => _inner.FlushToDisk();
-
-        public AuditCommittedSpoolReadStatus TryReadCommitted(
-            AuditSpoolSegmentIdentity identity,
-            long offset,
-            Span<byte> destination,
-            out int bytesRead,
-            out long committedTail) =>
-            ((IAuditCommittedSpoolSource)_inner).TryReadCommitted(
-                identity,
-                offset,
-                destination,
-                out bytesRead,
-                out committedTail);
-
-        public void Dispose() => _inner.Dispose();
-    }
-
 }

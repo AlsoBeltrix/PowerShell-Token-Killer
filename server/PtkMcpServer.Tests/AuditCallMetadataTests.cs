@@ -14,7 +14,7 @@ public sealed class AuditCallMetadataTests
     private static readonly TimeSpan MaximumTimeout = TimeSpan.FromHours(1);
 
     [Fact]
-    public void Invoke_capture_preserves_field_presence_defaults_and_exact_script_separately()
+    public void Invoke_capture_preserves_field_presence_and_defaults()
     {
         var call = Call(
             "ptk_invoke",
@@ -23,10 +23,9 @@ public sealed class AuditCallMetadataTests
             ("session", "sample-online"));
         var client = new AuditClientContext("Claude Code", "2.1.207", "stdio-7");
 
-        Assert.True(Capture(call, client, out var metadata, out var script, out var failure));
+        Assert.True(Capture(call, client, out var metadata, out var failure));
 
         Assert.Null(failure);
-        Assert.Equal("Get-Process", script);
         Assert.Equal("mcp_stdio", metadata!.Actor.Transport);
         Assert.Equal("Claude Code", metadata.Actor.ClientName);
         Assert.Equal("2.1.207", metadata.Actor.ClientVersion);
@@ -42,7 +41,6 @@ public sealed class AuditCallMetadataTests
         Assert.Equal(300_000, metadata.Request.TimeoutMs);
         Assert.Equal(Now.AddMinutes(5), metadata.Request.DeadlineUtc);
         Assert.DoesNotContain("Get-Process", metadata.ToString(), StringComparison.Ordinal);
-        Assert.True(metadata.OperationProfile.RequiresScriptEvidence);
         Assert.True(metadata.OperationProfile.MayHaveSideEffects);
         Assert.Equal(11, metadata.OperationProfile.MaximumRecordSlots);
     }
@@ -55,17 +53,17 @@ public sealed class AuditCallMetadataTests
             ("script", "'ok'"),
             ("route", "PWSH"),
             ("timeoutSeconds", 7_200));
-        Assert.True(Capture(forced, new(), out var metadata, out _, out _));
+        Assert.True(Capture(forced, new(), out var metadata, out _));
         Assert.Equal("pwsh", metadata!.Request.Route);
         Assert.Equal(3_600_000, metadata.Request.TimeoutMs);
         Assert.Equal(Now.AddHours(1), metadata.Request.DeadlineUtc);
 
         var unknownRoute = Call("ptk_invoke", ("script", "'ok'"), ("route", "future-route"));
-        Assert.True(Capture(unknownRoute, new(), out metadata, out _, out _));
+        Assert.True(Capture(unknownRoute, new(), out metadata, out _));
         Assert.Equal("auto", metadata!.Request.Route);
 
         var negativeOverride = Call("ptk_invoke", ("script", "'ok'"), ("timeoutSeconds", -10));
-        Assert.True(Capture(negativeOverride, new(), out metadata, out _, out _));
+        Assert.True(Capture(negativeOverride, new(), out metadata, out _));
         Assert.Equal(300_000, metadata!.Request.TimeoutMs);
     }
 
@@ -74,7 +72,7 @@ public sealed class AuditCallMetadataTests
     {
         var call = Call("ptk_invoke", ("script", "dotnet test"));
 
-        Assert.True(Capture(call, new(), out var metadata, out _, out _));
+        Assert.True(Capture(call, new(), out var metadata, out _));
 
         var profile = metadata!.OperationProfile;
         Assert.Equal(11, profile.MaximumRecordSlots);
@@ -88,10 +86,8 @@ public sealed class AuditCallMetadataTests
             Call("ptk_session", ("action", "open"), ("name", "sample-online")),
             new(),
             out var opened,
-            out var script,
             out _));
 
-        Assert.Null(script);
         Assert.Equal("open", opened!.Request.Action);
         Assert.Equal("sample-online", opened.Request.SessionRequested);
         Assert.Equal(["action", "name"], opened.Request.ProvidedFields);
@@ -103,7 +99,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_session", ("action", "list")),
             new(),
             out var listed,
-            out _,
             out _));
         Assert.Null(listed!.Request.SessionRequested);
         Assert.False(listed.OperationProfile.MayHaveSideEffects);
@@ -126,7 +121,7 @@ public sealed class AuditCallMetadataTests
     [Fact]
     public void State_and_reset_capture_effective_current_defaults()
     {
-        Assert.True(Capture(Call("ptk_state"), new(), out var state, out _, out _));
+        Assert.True(Capture(Call("ptk_state"), new(), out var state, out _));
         Assert.Equal("state", state!.Request.Action);
         Assert.False(state.Request.ListAvailable);
         Assert.Empty(state.Request.ProvidedFields);
@@ -139,7 +134,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_reset", ("session", "sample-onprem")),
             new(),
             out var reset,
-            out _,
             out _));
         Assert.Equal("reset", reset!.Request.Action);
         Assert.Equal("sample-onprem", reset.Request.SessionRequested);
@@ -166,11 +160,9 @@ public sealed class AuditCallMetadataTests
             call,
             new(),
             out var metadata,
-            out var script,
             out var failure,
             protector));
 
-        Assert.Null(script);
         Assert.Null(failure);
         Assert.Equal("ptk_output", metadata!.Request.Tool);
         Assert.Equal("search", metadata.Request.Action);
@@ -186,7 +178,6 @@ public sealed class AuditCallMetadataTests
             metadata.Request.PatternFingerprint);
         Assert.Equal(3, metadata.OperationProfile.MaximumRecordSlots);
         Assert.False(metadata.OperationProfile.MayHaveSideEffects);
-        Assert.False(metadata.OperationProfile.RequiresScriptEvidence);
         Assert.DoesNotContain(handle, metadata.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(pattern, metadata.ToString(), StringComparison.Ordinal);
 
@@ -194,7 +185,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_output", ("handle", handle)),
             new(),
             out var read,
-            out _,
             out _,
             protector));
         Assert.Equal("read", read!.Request.Action);
@@ -213,10 +203,8 @@ public sealed class AuditCallMetadataTests
                 ("action", "LIST")),
             new(),
             out var metadata,
-            out var script,
             out var failure));
 
-        Assert.Null(script);
         Assert.Null(failure);
         Assert.Equal("ptk_output", metadata!.Request.Tool);
         Assert.Equal("list", metadata.Request.Action);
@@ -228,7 +216,6 @@ public sealed class AuditCallMetadataTests
         Assert.Null(metadata.Request.OutputHandleDigest);
         Assert.Equal(3, metadata.OperationProfile.MaximumRecordSlots);
         Assert.False(metadata.OperationProfile.MayHaveSideEffects);
-        Assert.False(metadata.OperationProfile.RequiresScriptEvidence);
     }
 
     [Fact]
@@ -323,7 +310,6 @@ public sealed class AuditCallMetadataTests
                 ("session", null)),
             new(),
             out var list,
-            out _,
             out var listFailure,
             protector));
         Assert.Null(listFailure);
@@ -341,7 +327,6 @@ public sealed class AuditCallMetadataTests
                 ("session", null)),
             new(),
             out var status,
-            out _,
             out var statusFailure,
             protector));
         Assert.Null(statusFailure);
@@ -351,7 +336,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_output", ("handle", "h"), ("pattern", null)),
             new(),
             out var read,
-            out _,
             out var readFailure,
             protector));
         Assert.Null(readFailure);
@@ -384,7 +368,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_invoke", ("script", "'ok'"), ("route", null)),
             new(),
             out var nullRoute,
-            out _,
             out _));
         Assert.Equal("auto", nullRoute!.Request.Route);
         Assert.Contains("route", nullRoute.Request.ProvidedFields);
@@ -400,10 +383,9 @@ public sealed class AuditCallMetadataTests
         var secret = new string('x', 131_073);
         var call = Call("ptk_invoke", ("script", secret));
 
-        Assert.False(Capture(call, new(), out var metadata, out var script, out var failure));
+        Assert.False(Capture(call, new(), out var metadata, out var failure));
 
         Assert.Null(metadata);
-        Assert.Null(script);
         Assert.Contains("script is not representable", failure);
         Assert.DoesNotContain(secret, failure, StringComparison.Ordinal);
     }
@@ -415,7 +397,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_state"),
             new AuditClientContext(ClientName: "codex"),
             out var metadata,
-            out _,
             out _));
         Assert.Equal("client_asserted", metadata!.Actor.AttributionStrength);
         Assert.NotEqual("authenticated", metadata.Actor.AttributionStrength);
@@ -425,7 +406,6 @@ public sealed class AuditCallMetadataTests
             Call("ptk_state"),
             new AuditClientContext(ClientName: secret),
             out metadata,
-            out _,
             out var failure));
         Assert.Null(metadata);
         Assert.DoesNotContain(secret, failure, StringComparison.Ordinal);
@@ -441,7 +421,6 @@ public sealed class AuditCallMetadataTests
             MaximumTimeout,
             Now,
             out _,
-            out _,
             out var fractionalFailure));
         Assert.Contains("default timeout is not representable", fractionalFailure);
 
@@ -452,7 +431,6 @@ public sealed class AuditCallMetadataTests
             MaximumTimeout,
             Now.ToOffset(TimeSpan.FromHours(1)),
             out _,
-            out _,
             out var clockFailure));
         Assert.Contains("clock is not UTC", clockFailure);
     }
@@ -461,7 +439,6 @@ public sealed class AuditCallMetadataTests
         CallToolRequestParams call,
         AuditClientContext client,
         out AuditCallMetadata? metadata,
-        out string? script,
         out string? failure,
         AuditOutputRequestProtector? outputProtector = null) =>
         AuditCallMetadataCapture.TryCapture(
@@ -471,7 +448,6 @@ public sealed class AuditCallMetadataTests
             MaximumTimeout,
             Now,
             out metadata,
-            out script,
             out failure,
             outputProtector);
 
@@ -485,11 +461,9 @@ public sealed class AuditCallMetadataTests
             call,
             new(),
             out var metadata,
-            out var script,
             out var failure,
             protector));
         Assert.Null(metadata);
-        Assert.Null(script);
         Assert.Contains(expectedFailure, failure);
         if (forbiddenValue is not null)
             Assert.DoesNotContain(forbiddenValue, failure, StringComparison.Ordinal);
@@ -500,9 +474,8 @@ public sealed class AuditCallMetadataTests
         string expectedFailure,
         string? forbiddenValue = null)
     {
-        Assert.False(Capture(call, new(), out var metadata, out var script, out var failure));
+        Assert.False(Capture(call, new(), out var metadata, out var failure));
         Assert.Null(metadata);
-        Assert.Null(script);
         Assert.Contains(expectedFailure, failure);
         if (forbiddenValue is not null)
             Assert.DoesNotContain(forbiddenValue, failure, StringComparison.Ordinal);

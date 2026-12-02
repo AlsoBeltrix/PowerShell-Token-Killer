@@ -10,7 +10,7 @@ namespace PtkMcpServer.Tests;
 public sealed class AuditWorkerCompletionTests
 {
     [Fact]
-    public async Task Supervisor_completion_preserves_available_output_for_terminal_evidence()
+    public async Task Supervisor_completion_journals_metadata_and_preserves_session_output()
     {
         var parent = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -43,8 +43,6 @@ public sealed class AuditWorkerCompletionTests
                 binaryDigest: null,
                 hostId: Guid.NewGuid(),
                 supervisorBootId: Guid.NewGuid());
-            var evidenceStore = new ScriptEvidenceStore(options);
-            var evidenceProvider = new ScriptEvidenceStoreProvider(evidenceStore);
             using var outputStore = new OutputStore(new OutputStoreOptions(
                 outputRoot,
                 TimeSpan.FromMinutes(15),
@@ -55,19 +53,16 @@ public sealed class AuditWorkerCompletionTests
 
             using var capture = new ForegroundOutputCapture(outputStore);
             await capture.PrepareAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
-        var recovery = await capture.SealAsync(
-            new OutputArtifactContent(
-                "worker exact output",
+            var recovery = await capture.SealAsync(
+                new OutputArtifactContent(
+                    "worker exact output",
                     [],
                     [],
                     [],
                     null,
                     OutputProvenance.PowerShellObjects),
-            TimeSpan.FromSeconds(5));
-        Assert.NotNull(recovery.Handle);
-        var retainedOutput = outputStore.ReadExactForAudit(
-            recovery.Handle,
-            recovery.Bytes);
+                TimeSpan.FromSeconds(5));
+            Assert.NotNull(recovery.Handle);
 
             var call = new CallToolRequestParams
             {
@@ -84,10 +79,9 @@ public sealed class AuditWorkerCompletionTests
                 TimeSpan.FromSeconds(30),
                 DateTimeOffset.UtcNow,
                 out var metadata,
-                out var exactScript,
                 out _));
-            var context = new AuditCallContext(journal, evidenceProvider, outputStore);
-            Assert.True(context.TryBegin(metadata!, exactScript, out _));
+            var context = new AuditCallContext(journal);
+            Assert.True(context.TryBegin(metadata!, out _));
             var repositoryRoot = FindRepositoryRoot();
             var effectiveWorkingDirectory = Path.Combine(
                 repositoryRoot,
@@ -111,8 +105,7 @@ public sealed class AuditWorkerCompletionTests
             {
                 context.CompleteFromFilter(
                     "completed",
-                    Encoding.UTF8.GetByteCount(outcome.Text),
-                    outcome.Text);
+                    Encoding.UTF8.GetByteCount(outcome.Text));
             }
 
             var terminal = sink.Lines
@@ -121,21 +114,12 @@ public sealed class AuditWorkerCompletionTests
                     "\"event_type\":\"call.completed\"",
                     StringComparison.Ordinal));
             using var terminalDocument = JsonDocument.Parse(terminal);
-            var capturedOutput = terminalDocument.RootElement
-                .GetProperty("evidence_manifest")
-                .EnumerateArray()
-                .Single(entry => string.Equals(
-                    entry.GetProperty("evidence_kind").GetString(),
-                    "captured_output",
-                    StringComparison.Ordinal));
-            Assert.Equal("complete", capturedOutput
-                .GetProperty("capture_state")
-                .GetString());
-            byte[]? publishedOutput = null;
-            _ = evidenceStore.ReadExact(
-                capturedOutput.GetProperty("evidence_id").GetString()!,
-                bytes => publishedOutput = bytes.ToArray());
-            Assert.Equal(retainedOutput, publishedOutput);
+            Assert.False(terminalDocument.RootElement.TryGetProperty("evidence_manifest", out _));
+            Assert.DoesNotContain("worker exact output", terminal);
+            Assert.DoesNotContain("worker command", terminal);
+            Assert.False(Directory.Exists(options.EvidenceDirectory));
+            var output = outputStore.Read(recovery.Handle, 0, OutputStore.DefaultReadBytes);
+            Assert.Contains("worker exact output", output.Text);
             var executionContext = terminalDocument.RootElement.GetProperty(
                 "execution_context");
             Assert.Equal(

@@ -58,7 +58,6 @@ internal static class AuditCallFilter
             return Refusal(null);
 
         AuditCallMetadata? metadata;
-        string? submittedScript;
         string? captureFailure;
         try
         {
@@ -69,7 +68,6 @@ internal static class AuditCallFilter
                     maximumTimeout,
                     utcNow(),
                     out metadata,
-                    out submittedScript,
                     out captureFailure,
                     outputProtector))
             {
@@ -105,13 +103,10 @@ internal static class AuditCallFilter
         {
             if (!runtime.TryBeginCall(
                     metadata!,
-                    submittedScript,
                     out audit,
                     out callLease,
                     out admissionFailure))
             {
-                if (string.Equals(admissionFailure, "evidence.limit", StringComparison.Ordinal))
-                    return Refusal("audit_boundary_invalid");
                 if (string.Equals(admissionFailure, "journal.closed", StringComparison.Ordinal))
                     return Refusal(null);
                 return call.Name == "ptk_state"
@@ -152,8 +147,7 @@ internal static class AuditCallFilter
                 var terminal = ResolveFallbackTerminal(result, authorizationRefused);
                 admittedAudit.CompleteFromFilter(
                     terminal.State,
-                    terminal.BytesReturned,
-                    authorizationRefused ? string.Empty : ReturnedText(result));
+                    terminal.BytesReturned);
             }
 
             if (authorizationRefused)
@@ -254,17 +248,6 @@ internal static class AuditCallFilter
                 bytes = checked(bytes + Utf8.GetByteCount(text.Text ?? string.Empty));
         }
         return bytes;
-    }
-
-    private static string ReturnedText(CallToolResult result)
-    {
-        var builder = new StringBuilder();
-        foreach (var block in result.Content ?? [])
-        {
-            if (block is TextContentBlock text)
-                builder.Append(text.Text ?? string.Empty);
-        }
-        return builder.ToString();
     }
 
     private static CallToolResult Refusal(string? sanitizedFailure)

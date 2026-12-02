@@ -227,11 +227,10 @@ no SIEM export, receiver, dashboard or admin tool. The SIEM integration was
 removed on 2026-10-27; export settings and cursor files left under the audit
 root by earlier versions are no longer read and may be deleted.
 
-Scripts and output artifacts can contain passwords, tokens, customer data, or
-other secrets — and the audit journal persists the **exact submitted script
-bytes** of every invoke as protected evidence. Protect the PTK output root
-AND the audit root (default `~/.ptk/audit`), including any backups or copies
-of either, as sensitive data.
+The journal records call metadata such as the tool, session, timing and outcome.
+PTK keeps recoverable command output in the short-lived output store. Earlier
+versions also archived payloads under `audit/evidence`. Upgrades leave that
+directory in place and the server ignores it. Protect both roots and their backups.
 
 ## Security and Containment
 

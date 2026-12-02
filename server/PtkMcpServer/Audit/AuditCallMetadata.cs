@@ -17,7 +17,6 @@ internal sealed record AuditClientContext(
 
 internal sealed record AuditOperationProfile(
     int MaximumRecordSlots,
-    bool RequiresScriptEvidence,
     bool MayHaveSideEffects)
 {
     internal long MaximumReservationBytes(int maximumRecordBytes)
@@ -85,12 +84,10 @@ internal static class AuditCallMetadataCapture
         TimeSpan maximumTimeout,
         DateTimeOffset utcNow,
         out AuditCallMetadata? metadata,
-        out string? exactSubmittedScript,
         out string? sanitizedFailure,
         AuditOutputRequestProtector? outputProtector = null)
     {
         metadata = null;
-        exactSubmittedScript = null;
         sanitizedFailure = null;
 
         if (call is null)
@@ -132,21 +129,15 @@ internal static class AuditCallMetadataCapture
         switch (call.Name)
         {
             case "ptk_invoke":
-                if (!TryCaptureInvoke(
-                        arguments,
-                        providedFields,
-                        defaultTimeout,
-                        maximumTimeout,
-                        utcNow,
-                        actor,
-                        out metadata,
-                        out exactSubmittedScript,
-                        out sanitizedFailure))
-                {
-                    exactSubmittedScript = null;
-                    return false;
-                }
-                return true;
+                return TryCaptureInvoke(
+                    arguments,
+                    providedFields,
+                    defaultTimeout,
+                    maximumTimeout,
+                    utcNow,
+                    actor,
+                    out metadata,
+                    out sanitizedFailure);
 
             case "ptk_output":
                 return TryCaptureOutput(
@@ -179,11 +170,9 @@ internal static class AuditCallMetadataCapture
         DateTimeOffset utcNow,
         AuditActor actor,
         out AuditCallMetadata? metadata,
-        out string? exactSubmittedScript,
         out string? failure)
     {
         metadata = null;
-        exactSubmittedScript = null;
         failure = null;
 
         if (!TryRejectUnknownFields(arguments, InvokeFields, "ptk_invoke", out failure))
@@ -230,10 +219,8 @@ internal static class AuditCallMetadataCapture
         };
         var profile = new AuditOperationProfile(
             MaximumRecordSlots: 11,
-            RequiresScriptEvidence: true,
             MayHaveSideEffects: true);
 
-        exactSubmittedScript = script;
         metadata = new AuditCallMetadata(actor, request, profile);
         return true;
     }
@@ -261,7 +248,7 @@ internal static class AuditCallMetadataCapture
                 ListAvailable = listAvailable,
                 SessionRequested = session,
             },
-            new AuditOperationProfile(5, RequiresScriptEvidence: false, MayHaveSideEffects: true));
+            new AuditOperationProfile(5, MayHaveSideEffects: true));
         return true;
     }
 
@@ -283,7 +270,7 @@ internal static class AuditCallMetadataCapture
         metadata = new AuditCallMetadata(
             actor,
             BaseRequest("ptk_reset", "reset", providedFields) with { SessionRequested = session },
-            new AuditOperationProfile(4, RequiresScriptEvidence: false, MayHaveSideEffects: true));
+            new AuditOperationProfile(4, MayHaveSideEffects: true));
         return true;
     }
 
@@ -327,7 +314,6 @@ internal static class AuditCallMetadataCapture
             BaseRequest("ptk_session", action, providedFields) with { SessionRequested = name },
             new AuditOperationProfile(
                 action == "list" ? 2 : 4,
-                RequiresScriptEvidence: false,
                 MayHaveSideEffects: action is "open" or "close"));
         return true;
     }
@@ -395,7 +381,6 @@ internal static class AuditCallMetadataCapture
                 },
                 new AuditOperationProfile(
                     MaximumRecordSlots: 3,
-                    RequiresScriptEvidence: false,
                     MayHaveSideEffects: false));
             return true;
         }
@@ -504,7 +489,6 @@ internal static class AuditCallMetadataCapture
             request,
             new AuditOperationProfile(
                 MaximumRecordSlots: 3,
-                RequiresScriptEvidence: false,
                 MayHaveSideEffects: false));
         return true;
     }

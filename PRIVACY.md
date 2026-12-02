@@ -14,11 +14,10 @@ PTK handles data that can be highly sensitive:
   the supervisor process. They may contain complete command output that was
   shortened in the MCP response.
 - The mandatory audit root, `~/.ptk/audit` by default (or `PTK_AUDIT_ROOT`),
-  stores execution metadata and owner-only evidence containing the exact
-  submitted script bytes. Evidence records can also contain
-  command output, errors, host details, paths, account names, customer data,
-  passwords, or tokens. Audit storage has its own retention and capacity
-  contract; it is not the short-lived output cache.
+  stores call metadata, including tool and session names, working directories,
+  timing, byte counts and outcomes. The journal excludes script bodies, tool
+  responses and captured output. Earlier versions archived these payloads under
+  `audit/evidence`. Upgrading leaves the old directory and its contents in place.
 - Installation places the product below `~/.ptk` and may add user-scoped MCP
   registrations, hooks, or guidance for the agent clients the user selects.
 

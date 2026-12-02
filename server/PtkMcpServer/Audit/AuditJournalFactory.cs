@@ -84,8 +84,8 @@ internal static class AuditJournalFactory
     /// <summary>
     /// Reconciles every awaiting evidence artifact against a stable all-closed
     /// spool snapshot, then creates the local writer and permits ordinary
-    /// retention. Both the MCP supervisor and the out-of-band admin writer
-    /// must use this path.
+    /// retention. This path belongs to legacy evidence administration.
+    /// The MCP supervisor opens the metadata journal through Open.
     /// </summary>
     internal static AuditJournal OpenReconciledLocal(
         AuditOptions options,

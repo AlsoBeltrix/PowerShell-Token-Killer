@@ -3,6 +3,16 @@
 Machine-specific, nonportable facts only. Date each verification; prune stale
 entries during a `drift` pass.
 
+## `ASHBIAMWEB1` Claude Code startup with retained audit payloads (2026-12-02)
+
+Claude Code 2.1.331 repeatedly reached its 30-second connection timeout
+with PTK rc.6. With a longer timeout, the same client connected in 35.26 s
+using the existing 2,048 payload files and in 4.66 s with an empty audit
+root. Adding 2,048 synthetic two-byte files to the test root reproduced the
+delay (46.69 s). The metadata-only checkout build connected in 7.85 s using
+the existing audit root and Claude's default timeout. Times are MCP stdio
+connection times from the client log.
+
 ## `nagatha` (hostname as reported) Pester hook publish on SDK 10.0.402 (2026-10-26)
 
 - Homebrew .NET SDK 10.0.402 (bundled NativeAOT pack 10.0.13) reproduces the

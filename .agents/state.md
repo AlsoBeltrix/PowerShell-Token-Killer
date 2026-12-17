@@ -19,10 +19,15 @@ rc.7 winget request exists. rc.6's request microsoft/winget-pkgs#463601 is
 open with validation complete and now carries `Needs-Author-Feedback`: on
 2026-12-15 a moderator asked for a `PrivacyUrl` field in the default-locale
 manifest, pointing at the `v0.3.0-rc.6` tagged `PRIVACY.md` on canonical
-GitHub (winget repository policy 1.5.1). The reply is outward-facing and
-waits on the owner. Open question: amend #463601, or swap in an rc.7 request
-as rc.5's was swapped for rc.6's. Whether the generated winget manifest
-should carry the field for later versions is undecided too. CI at
+GitHub (winget repository policy 1.5.1). The owner chose 2026-12-17 to amend
+#463601 rather than swap in an rc.7 request. Prepared, not submitted: the
+request's default-locale manifest with that one line added after
+`PublisherSupportUrl` (`winget validate` 1.30.320 passed on the three-file
+set), and a guarded script that commits it to the request's branch and
+posts the reply (`scratchpad/winget-463601/submit.ps1` of session <!-- lint: allow (session scratchpad script, not a repository path) -->
+`100099840038` on `NETWATCH-01`). The submission is outward-facing, so the
+owner runs it. Whether the generated winget manifest should carry the
+field for later versions is undecided. CI at
 `d629ef03` (run `46986858660`) passed on Ubuntu and Windows; its macOS job
 was cancelled after 15 minutes, and the macOS job at `bbf39041` got no
 runner. The last macOS pass is the rc.7 source `17169ed0` (run

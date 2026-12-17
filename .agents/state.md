@@ -5,13 +5,29 @@ short and update it when important repo facts change.
 
 ## Now
 
-**rc.7 package channels are not published (checked 2026-12-02):** Homebrew,
-Scoop and AUR still serve rc.6, and no rc.7 winget request exists. Automatic
-publication run `46909561029` stopped because the macOS Homebrew validation
-job was never given a runner, so the publish jobs did not run. rc.6's winget
-request microsoft/winget-pkgs#463601 is still open. Re-dispatch is a
-publication and waits on the owner. CI on merge `bbf39041` passed on Ubuntu
-and Windows; its macOS job also got no runner. The tag-triggered `Release`
+**rc.7 is on Homebrew, Scoop and AUR; winget waits on an author reply
+(checked 2026-12-17 from `NETWATCH-01`):** automatic publication run
+`46909561029` stopped because the macOS Homebrew validation job was never
+given a runner. The owner's re-dispatch `46986987743` (2026-12-02 22:38 UTC,
+at `d629ef03`) passed all eight validation jobs and published the Homebrew
+tap and the Scoop bucket (each "ptk: publish 0.3.0-rc.7", 22:41 UTC) and AUR
+(`ptk-bin` reports `0.3.0rc7-1` by the AUR RPC); channel locations are in
+`.agents/release-candidate-0.3.0-rc.6.md`. Its winget job failed at "Submit
+or identify the winget PR". Assumption: the designed stop without
+`WINGET_TOKEN`, as for rc.5 and rc.6; the job's message was not read. No
+rc.7 winget request exists. rc.6's request microsoft/winget-pkgs#463601 is
+open with validation complete and now carries `Needs-Author-Feedback`: on
+2026-12-15 a moderator asked for a `PrivacyUrl` field in the default-locale
+manifest, pointing at the `v0.3.0-rc.6` tagged `PRIVACY.md` on canonical
+GitHub (winget repository policy 1.5.1). The reply is outward-facing and
+waits on the owner. Open question: amend #463601, or swap in an rc.7 request
+as rc.5's was swapped for rc.6's. Whether the generated winget manifest
+should carry the field for later versions is undecided too. CI at
+`d629ef03` (run `46986858660`) passed on Ubuntu and Windows; its macOS job
+was cancelled after 15 minutes, and the macOS job at `bbf39041` got no
+runner. The last macOS pass is the rc.7 source `17169ed0` (run
+`46906174304`); nothing under `server/`, `src/`, `scripts/`, `tests/`,
+`packages/` or `.github/` has changed since. The tag-triggered `Release`
 run `46909554643` failed only because the release already existed.
 
 Published `v0.3.0-rc.7` on 2026-12-02. Release and verification evidence

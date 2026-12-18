@@ -5,8 +5,9 @@ short and update it when important repo facts change.
 
 ## Now
 
-**rc.7 is on Homebrew, Scoop and AUR; winget waits on an author reply
-(checked 2026-12-17 from `NETWATCH-01`):** automatic publication run
+**rc.7 is on Homebrew, Scoop and AUR; winget #463601 is amended and waits
+on re-validation, then a moderator (checked 2026-12-18 UTC from
+`NETWATCH-01`):** automatic publication run
 `46909561029` stopped because the macOS Homebrew validation job was never
 given a runner. The owner's re-dispatch `46986987743` (2026-12-02 22:38 UTC,
 at `d629ef03`) passed all eight validation jobs and published the Homebrew
@@ -16,17 +17,19 @@ tap and the Scoop bucket (each "ptk: publish 0.3.0-rc.7", 22:41 UTC) and AUR
 or identify the winget PR". Assumption: the designed stop without
 `WINGET_TOKEN`, as for rc.5 and rc.6; the job's message was not read. No
 rc.7 winget request exists. rc.6's request microsoft/winget-pkgs#463601 is
-open with validation complete and now carries `Needs-Author-Feedback`: on
-2026-12-15 a moderator asked for a `PrivacyUrl` field in the default-locale
-manifest, pointing at the `v0.3.0-rc.6` tagged `PRIVACY.md` on canonical
-GitHub (winget repository policy 1.5.1). The owner chose 2026-12-17 to amend
-#463601 rather than swap in an rc.7 request. Prepared, not submitted: the
-request's default-locale manifest with that one line added after
-`PublisherSupportUrl` (`winget validate` 1.30.320 passed on the three-file
-set), and a guarded script that commits it to the request's branch and
-posts the reply (`scratchpad/winget-463601/submit.ps1` of session <!-- lint: allow (session scratchpad script, not a repository path) -->
-`100099840038` on `NETWATCH-01`). The submission is outward-facing, so the
-owner runs it. Whether the generated winget manifest should carry the
+open. On 2026-12-15 a moderator marked it `Needs-Author-Feedback`, asking
+for a `PrivacyUrl` field in the default-locale manifest that points at the
+`v0.3.0-rc.6` tagged `PRIVACY.md` on canonical GitHub (winget repository
+policy 1.5.1). The owner chose 2026-12-17 to amend #463601 rather than swap
+in an rc.7 request, and ran the submission 2026-12-18 02:22 UTC: commit
+`9217ee83` in the owner's winget-pkgs fork adds that one line after
+`PublisherSupportUrl` (one file, one insertion; the branch file is
+byte-identical to the copy `winget validate` 1.30.320 passed), and the
+owner's account posted the reply. Minutes later the request pointed at
+`9217ee83`, its CLA check passed, validation checks 01 to 10 were pending
+their rerun and the `Needs-Author-Feedback` label was still present. Next:
+confirm the rerun passes and the label clears; the request then waits on a
+moderator again. Whether the generated winget manifest should carry the
 field for later versions is undecided. CI at
 `d629ef03` (run `46986858660`) passed on Ubuntu and Windows; its macOS job
 was cancelled after 15 minutes, and the macOS job at `bbf39041` got no
